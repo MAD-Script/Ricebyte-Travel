@@ -8,23 +8,36 @@
 <link rel="icon" href="https://ricebyterobotics.com/wp-content/uploads/2026/07/rb-logo-mark.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 
 <nav><div class="wrap">
   <img src="https://ricebyterobotics.com/wp-content/uploads/2026/07/rb-logo-mark.webp" alt="RICE BYTE" onerror="this.style.display='none'">
-  <a href="#timeline">Itinerary</a><a href="#passengers" id="navPax">People</a><a href="#maps">Routes</a><a href="#baggage">Baggage</a><a href="#food-stays">Food & stays</a><a href="#weather">Weather</a><a href="#tips">China guide</a><a href="#checklist">Checklist</a>
-  <a class="site" href="https://ricebyterobotics.com/" target="_blank" rel="noopener">ricebyterobotics.com ↗</a>
+  <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+  <div class="nav-links" id="navLinks">
+    <a href="#timeline">Itinerary</a><a href="#passengers" id="navPax">People</a><a href="#maps">Routes</a><a href="#baggage">Baggage</a><a href="#food-stays">Food & stays</a><a href="#weather">Weather</a><a href="#tips">China guide</a><a href="#checklist">Checklist</a>
+    <a class="site" href="https://ricebyterobotics.com/" target="_blank" rel="noopener">ricebyterobotics.com ↗</a>
+  </div>
 </div></nav>
+<script>
+const menuToggle=document.getElementById('menuToggle'),navLinks=document.getElementById('navLinks'),siteNav=document.querySelector('nav');
+function setMenuOpen(open){siteNav.querySelector('.wrap').classList.toggle('menu-open',open);menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label',open?'Close navigation':'Open navigation');}
+menuToggle.addEventListener('click',()=>setMenuOpen(menuToggle.getAttribute('aria-expanded')!=='true'));
+navLinks.addEventListener('click',e=>{if(e.target.closest('a'))setMenuOpen(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuToggle.getAttribute('aria-expanded')==='true'){setMenuOpen(false);menuToggle.focus();}});
+document.addEventListener('pointerdown',e=>{if(!siteNav.contains(e.target))setMenuOpen(false);});
+window.matchMedia('(min-width: 701px)').addEventListener('change',e=>{if(e.matches)setMenuOpen(false);});
+</script>
 
 <header class="hero"><div class="wrap">
   <div class="eyebrow">RICE BYTE Robotics · Dhaka, Bangladesh · 15–26 Dec 2026</div>
   <h1>Depart.<br>Compete.<sup>*</sup><br><em>Explore.</em> Return.</h1>
   <p class="lead">A live travel guide for the RICE BYTE China delegation: flights, trains, stays, locations and the details families need along the way.</p>
   <div class="stat">
-    <div class="box"><div class="k">🇨🇳 China time</div><div class="v" id="clkCN">…</div></div>
-    <div class="box"><div class="k">🇧🇩 Dhaka time</div><div class="v" id="clkBD">…</div></div>
+    <div class="box"><div class="k"><span class="time-code">CN</span> China time</div><div class="v" id="clkCN">…</div></div>
+    <div class="box"><div class="k"><span class="time-code">BD</span> Dhaka time</div><div class="v" id="clkBD">…</div></div>
     <div class="box"><div class="k">Trip status</div><div class="v" id="phase">…</div></div>
     <div class="box hot"><div class="k" id="nextLbl">Next up</div><div class="v" id="nextTitle">…</div><div class="hint" id="nextWhen"></div></div>
   </div>
@@ -56,7 +69,7 @@
   <p class="sub">13 delegates. Train seats are for Shanghai ⇄ Yixing. Members on the mini bus travel with the oversized luggage and robots. Tickets are ID-based: bring the physical passport.</p>
   <div class="controls"><input type="search" id="paxQ" placeholder="Search a name…" style="min-width:240px"></div>
   <div class="grid" id="grpInfo" style="margin-bottom:14px"></div>
-  <div class="tw"><table>
+  <div class="tw"><table class="passenger-table">
     <thead><tr><th>Name</th><th>Group</th><th>17 Dec → Yixing</th><th>20 Dec → Shanghai</th><th></th></tr></thead>
     <tbody id="paxBody"></tbody>
   </table></div>
@@ -65,9 +78,14 @@
 <section id="maps">
   <div class="idx">(00000011)</div><h2>Maps</h2>
   <div class="route-layout">
-    <figure class="route-figure"><figcaption><span>01 / INTERNATIONAL</span><strong>Flights & return groups</strong></figcaption><img class="map-image" src="./maps/international-route.svg" alt="Route map: Dhaka to Guangzhou to Shanghai outbound; Groups A and B return via Guangzhou; Group C returns through Beijing Daxing."></figure>
-    <figure class="route-figure route-figure-offset"><figcaption><span>02 / GROUND TRANSPORT</span><strong>Shanghai Hongqiao ↔ Yixing</strong></figcaption><img class="map-image" src="./maps/shanghai-yixing-route.svg" alt="Route map: Train C3603 from Shanghai Hongqiao to Yixing on 17 December, returning on Train C3601 on 20 December. Nearby hotel, airport, and Airbnb area are marked approximately."></figure>
+    <figure class="route-figure"><figcaption><span>01 / INTERNATIONAL</span><strong>Flights & return groups</strong></figcaption><div class="leaflet-map" id="internationalMap" role="region" aria-label="Geographic map of the flight routes from Dhaka through Guangzhou to Shanghai, with return routes via Guangzhou or Beijing Daxing."><img class="map-fallback-image" src="./maps/fallback-international.png" alt="Fallback route map showing Dhaka to Guangzhou and Shanghai, with return routes via Guangzhou or Beijing Daxing."></div>
+      <ul class="map-legend"><li><i class="legend-line outbound"></i><span><b>Outbound</b> · CZ392 / CZ3523</span></li><li><i class="legend-line group-ab"></i><span><b>Groups A/B</b> · return via Guangzhou</span></li><li><i class="legend-line group-c"></i><span><b>Group C</b> · return via Beijing Daxing</span></li></ul>
+    </figure>
+    <figure class="route-figure route-figure-offset"><figcaption><span>02 / GROUND TRANSPORT</span><strong>Shanghai Hongqiao ↔ Yixing</strong></figcaption><div class="leaflet-map" id="railMap" role="region" aria-label="Geographic map marking Shanghai Hongqiao and Yixing railway stations. The line indicates the rail connection, not the exact track." ><img class="map-fallback-image" src="./maps/fallback-ground.png" alt="Fallback route map showing the rail connection between Yixing Railway Station and Shanghai Hongqiao Railway Station."></div>
+      <ul class="map-legend"><li><i class="legend-line train-line"></i><span><b>Train</b> · C3603 outbound / C3601 return</span></li><li><i class="legend-mode minibus-mode"><span data-icon="bus"></span></i><span><b>Minibus</b> · team luggage and robots; onward road route not mapped</span></li></ul>
+    </figure>
   </div>
+  <p class="map-disclaimer">Route lines are journey guides, not live flight tracks or surveyed rail alignments. Minibus roads are not mapped because the hotel and venue transfer route is not specified. Basemap: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors ↗</a></p>
   <div class="places-block"><h3>Open a location</h3><div id="placeLinks" class="places-list"></div>
   <p class="hint">Use AMap or Apple Maps for navigation in China. Google Maps links are included for families.</p></div>
 </section>
@@ -115,7 +133,7 @@
       <p class="eyebrow">01 / SHANGHAI · 16–17 DEC</p>
       <h3>Ibis Hotel<br>Shanghai Hongqiao</h3>
       <p>Arrival night before the early train to Yixing. <strong>Breakfast is included.</strong> Lunch and dinner are on your own.</p>
-      <a class="stay-map" href="https://www.google.com/maps/search/?api=1&query=Ibis+Hotel+Shanghai+Hongqiao" target="_blank" rel="noopener">Open hotel location ↗</a>
+      <a class="stay-map" href="https://maps.app.goo.gl/fpVzWQSqxzJsYW9Q7" target="_blank" rel="noopener">Open hotel location ↗</a>
     </article>
     <article class="stay-block stay-offset">
       <p class="eyebrow">02 / YIXING · 17–20 DEC</p>
@@ -157,14 +175,14 @@
 
 <section id="rules">
   <div class="idx">(00000110)</div><h2>Rules</h2>
-  <div class="alert red"><b>🔋 Power banks.</b> Domestic flights in China require a clearly visible <b>3C mark</b>. No mark, faded label or recalled model: not allowed. Hand luggage only, under 100 Wh (≈ 27,000 mAh).</div>
+  <div class="alert red"><span class="icon-slot" data-icon="battery" aria-hidden="true"></span> <b>Power banks.</b> Domestic flights in China require a clearly visible <b>3C mark</b>. No mark, faded label or recalled model: not allowed. Hand luggage only, under 100 Wh (≈ 27,000 mAh).</div>
   <div class="grid">
-    <div class="card"><h3>🛂 Documents</h3><ul class="clean"><li>Passport on your body at all times (hotels, trains, venue, ID checks)</li><li>Never in checked bags or left in rooms</li><li>Photo + printed copies of passport, visa, tickets</li></ul></div>
-    <div class="card"><h3>🤝 Conduct & safety</h3><ul class="clean"><li>Follow mentors, organisers and authorities</li><li>Tell a mentor before leaving the group, hotel or Airbnb</li><li>Respect local laws; no photos of restricted places</li><li>Share live location when asked; keep phones charged</li></ul></div>
-    <div class="card"><h3>💊 Medicine</h3><ul class="clean"><li>Carry needed medicine with prescriptions</li><li>Check it is permitted in China</li></ul></div>
-    <div class="card"><h3>🍽️ Food & water</h3><ul class="clean"><li>Bottled or boiled water only</li><li>Tell mentors about allergies</li><li>Competition days: meals by organisers. In Shanghai only Ibis breakfast is included</li></ul></div>
-    <div class="card"><h3>🧥 Clothing</h3><ul class="clean"><li>Insulated jacket, thermals, sweater</li><li>Gloves, wool socks (spare pair), cap</li><li>Water-resistant shoes, compact umbrella</li><li>Moisturiser and lip balm</li></ul></div>
-    <div class="card"><h3>📶 Internet</h3><ul class="clean"><li>WeChat works without VPN</li><li>WhatsApp, Google, Instagram may be blocked; set up a VPN before leaving (not guaranteed)</li><li>Ryze sponsors eSIMs for compatible phones; others buy a SIM at the airport</li></ul></div>
+    <div class="card"><h3><span class="icon-slot" data-icon="passport" aria-hidden="true"></span> Documents</h3><ul class="clean"><li>Passport on your body at all times (hotels, trains, venue, ID checks)</li><li>Never in checked bags or left in rooms</li><li>Photo + printed copies of passport, visa, tickets</li></ul></div>
+    <div class="card"><h3><span class="icon-slot" data-icon="people" aria-hidden="true"></span> Conduct & safety</h3><ul class="clean"><li>Follow mentors, organisers and authorities</li><li>Tell a mentor before leaving the group, hotel or Airbnb</li><li>Respect local laws; no photos of restricted places</li><li>Share live location when asked; keep phones charged</li></ul></div>
+    <div class="card"><h3><span class="icon-slot" data-icon="medical" aria-hidden="true"></span> Medicine</h3><ul class="clean"><li>Carry needed medicine with prescriptions</li><li>Check it is permitted in China</li></ul></div>
+    <div class="card"><h3><span class="icon-slot" data-icon="meal" aria-hidden="true"></span> Food & water</h3><ul class="clean"><li>Bottled or boiled water only</li><li>Tell mentors about allergies</li><li>Competition days: meals by organisers. In Shanghai only Ibis breakfast is included</li></ul></div>
+    <div class="card"><h3><span class="icon-slot" data-icon="clothing" aria-hidden="true"></span> Clothing</h3><ul class="clean"><li>Insulated jacket, thermals, sweater</li><li>Gloves, wool socks (spare pair), cap</li><li>Water-resistant shoes, compact umbrella</li><li>Moisturiser and lip balm</li></ul></div>
+    <div class="card"><h3><span class="icon-slot" data-icon="signal" aria-hidden="true"></span> Internet</h3><ul class="clean"><li>WeChat works without VPN</li><li>WhatsApp, Google, Instagram may be blocked; set up a VPN before leaving (not guaranteed)</li><li>Ryze sponsors eSIMs for compatible phones; others buy a SIM at the airport</li></ul></div>
   </div>
 </section>
 
@@ -178,60 +196,60 @@
 <section id="tips">
   <div class="idx">(00001000)</div><h2>China tips & tricks</h2>
   <div class="grid">
-    <div class="card"><h3>💳 Paying</h3><ul class="clean">
+    <div class="card"><h3><span class="icon-slot" data-icon="payment" aria-hidden="true"></span> Paying</h3><ul class="clean">
       <li>Most places expect <b>Alipay / WeChat Pay</b> QR codes. Link a Visa/Mastercard before you go.</li>
       <li>Carry some RMB cash in small notes as backup. Keep a second card separately in case your wallet or phone is lost.</li>
       <li>No tipping. Prices are usually final.</li>
       <li>Metro, buses and ride-hailing can use transport tools inside Alipay/WeChat; confirm the city and payment method before boarding.</li>
       <li>For Shanghai Metro, a single-journey ticket is a useful backup if app setup or payment fails.</li></ul></div>
-    <div class="card"><h3>🚄 Trains & stations</h3><ul class="clean">
+    <div class="card"><h3><span class="icon-slot" data-icon="train" aria-hidden="true"></span> Trains & stations</h3><ul class="clean">
       <li>Tickets are tied to your <b>passport</b>: scan it at the gate. Keep it in a pocket, not the bag.</li>
       <li>Arrive 45+ minutes early. Hongqiao station is huge; allow time for security and finding the correct waiting hall.</li>
       <li>Gates close a few minutes before departure. Check the gate board (22B may change).</li>
       <li>Keep the original passport used for the ticket handy. Staff may need to check it at the gate.</li>
       <li>Hongqiao Railway Station and Airport T2 are in one transport hub, but follow station signs and leave extra time to walk.</li></ul></div>
-    <div class="card"><h3>📱 Phone survival</h3><ul class="clean">
+    <div class="card"><h3><span class="icon-slot" data-icon="phone" aria-hidden="true"></span> Phone survival</h3><ul class="clean">
       <li>Screenshot every ticket, booking and address so they work offline.</li>
       <li>Download offline maps and the Chinese language pack in Google Translate.</li>
       <li>In WeChat, long-press any message to <b>translate</b> it.</li>
       <li>Paste Chinese addresses into AMap/DiDi instead of typing English ones.</li>
       <li>Photograph menus rather than live-camera translate: still photos translate better.</li>
       <li>Download offline maps and translation packs before departure; save hotel names and addresses in Chinese.</li></ul></div>
-    <div class="card"><h3>🍜 Food & drink</h3><ul class="clean">
+    <div class="card"><h3><span class="icon-slot" data-icon="meal" aria-hidden="true"></span> Food & drink</h3><ul class="clean">
       <li>Tap water is not safe. Hotels give a kettle; hot water is everywhere.</li>
       <li>Dishes are shared; ask for a fork if you need one (叉子 chāzi).</li>
       <li>Food allergy? Show the phrase card below. Halal food is 清真 (qīngzhēn).</li>
       <li>Meituan and Dianping help find food; many places have picture menus.</li>
       <li>Do not pack meat, dairy, fruit, seeds or other restricted food casually. Check <a href="https://english.www.gov.cn/services/visitchina/202008/04/content_WS5f2905dec6d029c1c26372f0.html" target="_blank" rel="noopener">China Customs rules ↗</a> and declare items when required.</li>
       <li>Tell the restaurant about allergies in writing and show the Chinese phrase; do not rely on a dish name alone.</li></ul></div>
-    <div class="card"><h3>🏨 Hotels & Airbnb</h3><ul class="clean">
+    <div class="card"><h3><span class="icon-slot" data-icon="hotel" aria-hidden="true"></span> Hotels & Airbnb</h3><ul class="clean">
       <li>Hotels register foreign guests. For a private home or other non-hotel stay, the guest or host must arrange local accommodation registration within 24 hours; confirm who will do it before booking. <a href="https://en.nia.gov.cn/n147418/n147468/c196926/content.html" target="_blank" rel="noopener">Official registration guidance ↗</a></li>
       <li>Keep a screenshot of the hotel's name and address in Chinese to show taxis.</li>
       <li>Take the hotel card with you when going out.</li>
       <li>Rooms are heated indoors but corridors can be cold: layer up. Confirm the property accepts foreign passport holders before arrival.</li></ul></div>
-    <div class="card"><h3>🔌 Power & gear</h3><ul class="clean">
+    <div class="card"><h3><span class="icon-slot" data-icon="plug" aria-hidden="true"></span> Power & gear</h3><ul class="clean">
       <li>China uses 220 V / 50 Hz; most sockets accept several plug shapes, but carry a universal adapter.</li>
       <li>Power banks go in cabin baggage, never checked luggage. For domestic China flights, do not carry a unit without a clear 3C mark or one from a recalled batch; confirm capacity limits with the airline.</li>
       <li>Carry tissues and hand sanitiser: many public toilets have no paper.</li>
       <li>Wear shoes that are comfortable for long walks. Keep batteries and valuables with you through security.</li>
       <li><a href="https://www.caac.gov.cn/English/News/202507/t20250709_227894.html" target="_blank" rel="noopener">CAAC power-bank notice for domestic flights ↗</a></li></ul></div>
-    <div class="card"><h3>🚕 Getting around</h3><ul class="clean">
+    <div class="card"><h3><span class="icon-slot" data-icon="car" aria-hidden="true"></span> Getting around</h3><ul class="clean">
       <li>DiDi works like Uber and has English. Check the plate number before getting in.</li>
       <li>Shanghai Metro is cheap, clean and signs are bilingual. Line 10 runs near the Airbnb and Hongqiao.</li>
       <li>Always travel in pairs or with the group; tell a mentor when you leave and agree on a meeting point if phones fail.</li>
       <li>Never follow unofficial drivers who approach inside the airport or station; use the marked taxi queue or the booked-app pickup point.</li>
       <li><a href="https://english.shanghai.gov.cn/en-Transportation/20231214/c727f5e15eff4b8c9340651dd95f3f7c.html" target="_blank" rel="noopener">Shanghai Metro payment options for visitors ↗</a></li></ul></div>
-    <div class="card"><h3>📶 Internet & SIM</h3><ul class="clean">
+    <div class="card"><h3><span class="icon-slot" data-icon="signal" aria-hidden="true"></span> Internet & SIM</h3><ul class="clean">
       <li>Check with your mobile provider whether roaming works in China, what it costs, and whether your plan reaches the services you need.</li>
       <li>If buying a local SIM, bring your passport to the carrier. Set up essential apps and two-factor sign-in before travel.</li>
       <li>Some familiar websites and apps may not work on local networks. Do not depend on one messaging or map app; save key details offline.</li>
       <li><a href="https://english.www.gov.cn/2025special/bizexpatsinchina2025/" target="_blank" rel="noopener">Official guide to SIM cards for visitors ↗</a></li></ul></div>
-    <div class="card"><h3>🧭 Everyday awareness</h3><ul class="clean">
+    <div class="card"><h3><span class="icon-slot" data-icon="compass" aria-hidden="true"></span> Everyday awareness</h3><ul class="clean">
       <li>Expect crowds, bag screening and occasional ID checks at transport hubs. Keep your passport secure but reachable.</li>
       <li>Use pedestrian crossings, wait for the signal and watch for quiet electric scooters, especially when turning or crossing side streets.</li>
       <li>Keep the group together in busy stations. Agree on a landmark and a check-in time before anyone splits off.</li>
       <li>Carry the hotel address card and a charged phone; use marked taxis or a ride booked in the app.</li></ul></div>
-    <div class="card"><h3>🚨 Emergencies</h3><ul class="clean">
+    <div class="card emergency-card"><h3><span class="icon-slot" data-icon="alert" aria-hidden="true"></span> Emergencies</h3><ul class="clean">
       <li>Police <b>110</b> · Ambulance <b>120</b> · Fire <b>119</b> · Traffic accident <b>122</b></li>
       <li>First call a mentor, then the local number if needed. Police <b>110</b> · ambulance <b>120</b> · fire <b>119</b>.</li>
       <li>Keep a card with the Bangladesh embassy contact and your mentors' numbers.</li></ul></div>
@@ -273,50 +291,129 @@
 </footer>
 
 <script src="passengers.js" onerror="void 0"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
+const ICON_PATHS={
+  'flight-departure':'<path d="M12 3.5c.8 0 1.4.7 1.4 1.5v5.7l5.2 3.2v1.8l-5.2-1.5v3.6l1.8 1.4v1.2l-3.2-.8-3.2.8v-1.2l1.8-1.4v-3.6l-5.2 1.5v-1.8l5.2-3.2V5c0-.8.6-1.5 1.4-1.5z"/><path d="M18 11V3m0 0-3 3m3-3 3 3"/>',
+  'flight-arrival':'<path d="M12 3.5c.8 0 1.4.7 1.4 1.5v5.7l5.2 3.2v1.8l-5.2-1.5v3.6l1.8 1.4v1.2l-3.2-.8-3.2.8v-1.2l1.8-1.4v-3.6l-5.2 1.5v-1.8l5.2-3.2V5c0-.8.6-1.5 1.4-1.5z"/><path d="M18 3v8m0 0-3-3m3 3 3-3"/>',
+  hotel:'<path d="M4 21V5l8-3v19M4 10h16v11M8 7h1m-1 4h1m-1 4h1m7-2h1m-1 4h1M2 21h20"/>',
+  luggage:'<rect x="4" y="7" width="16" height="14" rx="2"/><path d="M9 7V4a3 3 0 0 1 6 0v3M8 11v6m8-6v6M7 21v1m10-1v1"/>',
+  train:'<rect x="5" y="3" width="14" height="16" rx="3"/><path d="M8 7h8M8 13h.01M16 13h.01M8 19l-2 3m10-3 2 3M5 16h14"/>',
+  bus:'<rect x="4" y="3" width="16" height="17" rx="3"/><path d="M7 7h10v5H7zM7 16h.01M17 16h.01M7 20v2m10-2v2M4 14h16"/>',
+  station:'<path d="M6 3h12a2 2 0 0 1 2 2v10a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V5a2 2 0 0 1 2-2zM8 7h8v5H8zM8 16h.01M16 16h.01M8 19l-2 3m10-3 2 3"/>',
+  medal:'<circle cx="12" cy="9" r="6"/><path d="m8 14-2 8 6-3 6 3-2-8"/><path d="m12 6 1 2 2 .3-1.5 1.5.4 2.2-1.9-1-1.9 1 .4-2.2L8 8.3l2-.3z"/>',
+  moon:'<path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14z"/>',
+  flag:'<path d="M5 21V4m0 1c6-4 8 4 14 0v10c-6 4-8-4-14 0"/>',
+  home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/>',
+  car:'<path d="m5 11 2-5h10l2 5M3 11h18l1 4v4h-3v-2H5v2H2v-4zM6 14h.01M18 14h.01"/>',
+  city:'<path d="M3 21V9l6-3v15M9 11h6v10m0-15 6 3v12M1 21h22M5 12h1m-1 3h1m8-1h1m-1 3h1m4-5h1m-1 3h1"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  pin:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/>',
+  check:'<path d="m5 12 4 4L19 6"/>',
+  battery:'<rect x="3" y="7" width="17" height="10" rx="2"/><path d="M23 10v4M7 10l-2 4h4l-2 4"/>',
+  passport:'<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="11" r="4"/><path d="M8 11h8m-4-4a8 8 0 0 1 0 8m0-8a8 8 0 0 0 0 8M8 18h8"/>',
+  people:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2zM16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1h-4"/>',
+  medical:'<path d="M10 3h4v6h6v4h-6v6h-4v-6H4V9h6z"/><path d="M12 19v2"/>',
+  meal:'<path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M17 3v18m0-18c3 3 3 7 0 10"/>',
+  clothing:'<path d="m8 4 4 2 4-2 5 4-3 4-2-1v10H8V11l-2 1-3-4zM8 4a4 4 0 0 0 8 0"/>',
+  signal:'<path d="M3 9a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0m-9 3a4 4 0 0 1 6 0m-3 4h.01"/>',
+  payment:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-14 5h4"/>',
+  phone:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/>',
+  plug:'<path d="M8 2v6m8-6v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5"/>',
+  compass:'<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  alert:'<path d="M12 3 2.8 20h18.4zM12 9v5m0 3h.01"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  partly:'<path d="M8 18h9a4 4 0 0 0 0-8 6 6 0 0 0-11-1M4 18a3 3 0 0 1-.3-6M3 3v2m-2 2h2m3-4-1 1"/>',
+  cloud:'<path d="M7 19h10a4 4 0 0 0 0-8 6 6 0 0 0-11-1A4.5 4.5 0 0 0 7 19z"/>',
+  rain:'<path d="M7 15h10a4 4 0 0 0 0-8 6 6 0 0 0-11-1A4.5 4.5 0 0 0 7 15zM8 18l-1 3m6-3-1 3m6-3-1 3"/>',
+  snow:'<path d="M7 14h10a4 4 0 0 0 0-8 6 6 0 0 0-11-1A4.5 4.5 0 0 0 7 14zM8 18h.01M12 20h.01M16 18h.01"/>',
+  fog:'<path d="M7 12h10a4 4 0 0 0 0-8 6 6 0 0 0-11-1A4.5 4.5 0 0 0 7 12zM3 16h18M5 20h14"/>',
+  storm:'<path d="M7 14h10a4 4 0 0 0 0-8 6 6 0 0 0-11-1A4.5 4.5 0 0 0 7 14zM13 15l-3 4h3l-1 3 4-5h-3l1-2z"/>',
+  spark:'<path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1"/>'
+};
+function svgIcon(name,className='ui-icon'){return `<svg class="${className}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[name]||ICON_PATHS.compass}</g></svg>`;}
+document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=svgIcon(el.dataset.icon);});
 const CN='Asia/Shanghai', BD='Asia/Dhaka';
 const E=[
- {s:'2026-12-15T23:25+06:00',tz:BD,i:'✈️',t:'Depart Dhaka · CZ392',p:'Hazrat Shahjalal Intl Airport (DAC), Terminal 1',d:'China Southern · 3h 40m to Guangzhou',g:'all'},
- {s:'2026-12-16T05:05+08:00',tz:CN,i:'🛬',t:'Arrive Guangzhou',p:'Baiyun Intl Airport (CAN), Terminal 2',d:'Transit to domestic flight',g:'all'},
- {s:'2026-12-16T08:00+08:00',tz:CN,i:'✈️',t:'Depart Guangzhou · CZ3523',p:'Baiyun Intl Airport, Terminal 2',d:'2h 10m to Shanghai',g:'all'},
- {s:'2026-12-16T10:10+08:00',tz:CN,i:'🛬',t:'Arrive Shanghai',p:'Hongqiao Intl Airport (SHA), Terminal 2',d:'Transfer to hotel',g:'all'},
- {s:'2026-12-16T12:00+08:00',e:'2026-12-17T07:00+08:00',tz:CN,i:'🏨',t:'Stay at Ibis Hotel Hongqiao',p:'Shanghai',d:'Breakfast included. Lunch and dinner on your own: carry money or food.',g:'all'},
- {s:'2026-12-17T07:00+08:00',tz:CN,i:'🧳',t:'Hotel check-out',p:'Ibis Hongqiao',d:'Early start for the train',g:'all'},
- {s:'2026-12-17T08:20+08:00',tz:CN,i:'🚄',t:'Train C3603 to Yixing',p:'Shanghai Hongqiao Railway Station, gate 22B (may change)',d:'Luggage and robots go by mini bus',g:'all'},
- {s:'2026-12-17T09:34+08:00',tz:CN,i:'🚉',t:'Arrive Yixing',p:'Yixing Railway Station',d:'Organiser transport to Yichunzhuang Resort Hotel',g:'all'},
- {s:'2026-12-17T13:00+08:00',tz:CN,i:'🚌',t:'Shuttle to competition venue',p:'From Yichunzhuang Resort Hotel',d:'Organiser shuttle',g:'all'},
- {s:'2026-12-18T07:30+08:00',tz:CN,i:'🏆',t:'Competition Day 1 · shuttle out',p:'Yichunzhuang Resort Hotel → venue',d:'Meals by organisers',g:'all'},
- {s:'2026-12-18T18:30+08:00',tz:CN,i:'🌙',t:'Return to hotel',p:'Yichunzhuang Resort Hotel',d:'',g:'all'},
- {s:'2026-12-19T07:30+08:00',tz:CN,i:'🏆',t:'Competition Day 2 · shuttle out',p:'Yichunzhuang Resort Hotel → venue',d:'Meals by organisers',g:'all'},
- {s:'2026-12-19T18:30+08:00',tz:CN,i:'🌙',t:'Return to hotel',p:'Yichunzhuang Resort Hotel',d:'',g:'all'},
- {s:'2026-12-20T07:30+08:00',tz:CN,i:'🏆',t:'Final day · check-out & shuttle',p:'Yichunzhuang Resort Hotel → venue',d:'Luggage arrangement to be confirmed with organisers',g:'all'},
- {s:'2026-12-20T16:00+08:00',tz:CN,i:'🏁',t:'Competition ends',p:'Then organiser transfer to Yixing Railway Station',d:'',g:'all'},
- {s:'2026-12-20T19:15+08:00',tz:CN,i:'🚄',t:'Train C3601 to Shanghai',p:'Yixing Railway Station',d:'1h 29m. Mini bus carries luggage and robots',g:'all'},
- {s:'2026-12-20T20:44+08:00',tz:CN,i:'🚉',t:'Arrive Shanghai Hongqiao',p:'Hongqiao Railway Station',d:'Then to Airbnb (Tujia)',g:'all'},
- {s:'2026-12-20T21:30+08:00',e:'2026-12-25T09:00+08:00',tz:CN,i:'🏠',t:'Shanghai Airbnb stay',p:'Near South Shaanxi Road',d:'About 13–15 km from Hongqiao Airport (25–35 min by car, ~30 min Metro Line 10). Own meals.',g:'all'},
- {s:'2026-12-25T09:30+08:00',tz:CN,i:'🚕',t:'Leave Airbnb for airport',p:'South Shaanxi Road → Hongqiao Airport',d:'Check-out by 12:00 noon; Group A stores luggage until evening',g:'C'},
- {s:'2026-12-25T12:25+08:00',tz:CN,i:'✈️',t:'CZ8880 Shanghai → Beijing',p:'Hongqiao Airport, Terminal 2',d:'2h 25m',g:'C'},
- {s:'2026-12-25T14:50+08:00',tz:CN,i:'🛬',t:'Arrive Beijing Daxing',p:'Beijing Daxing Intl Airport (PKX)',d:'Transfer for international flight',g:'C'},
- {s:'2026-12-25T17:40+08:00',tz:CN,i:'✈️',t:'CZ8009 Beijing → Dhaka',p:'Beijing Daxing Intl Airport',d:'5h 30m',g:'C'},
- {s:'2026-12-25T21:10+06:00',tz:BD,i:'🏡',t:'Arrive Dhaka · Group C home',p:'Hazrat Shahjalal Intl Airport, Terminal 1',d:'',g:'C'},
- {s:'2026-12-25T21:50+08:00',tz:CN,i:'✈️',t:'CZ3582 Shanghai → Guangzhou',p:'Hongqiao Airport, Terminal 2',d:'2h 40m',g:'A'},
- {s:'2026-12-26T00:30+08:00',tz:CN,i:'🛬',t:'Arrive Guangzhou',p:'Baiyun Intl Airport, Terminal 2',d:'Layover 19h 10m: rest inside terminal overnight',g:'A'},
- {s:'2026-12-26T09:00+08:00',tz:CN,i:'🏙️',t:'Supervised daytime visit in Guangzhou',p:'City visit (time set by mentors)',d:'Only if visa/transit rules allow',g:'A'},
- {s:'2026-12-26T17:30+08:00',tz:CN,i:'⏰',t:'Back at the airport',p:'Baiyun Intl Airport, Terminal 2',d:'At least 2 hours before departure',g:'A'},
- {s:'2026-12-26T19:40+08:00',tz:CN,i:'✈️',t:'CZ391 Guangzhou → Dhaka',p:'Baiyun Intl Airport, Terminal 2',d:'4h 20m',g:'A'},
- {s:'2026-12-26T22:00+06:00',tz:BD,i:'🏡',t:'Arrive Dhaka · Group A home',p:'Hazrat Shahjalal Intl Airport, Terminal 1',d:'',g:'A'},
- {s:'2027-01-02T21:50+08:00',tz:CN,i:'✈️',t:'CZ3582 Shanghai → Guangzhou',p:'Hongqiao Airport, Terminal 2',d:'',g:'B'},
- {s:'2027-01-03T00:30+08:00',tz:CN,i:'🛬',t:'Arrive Guangzhou',p:'Baiyun Intl Airport, Terminal 2',d:'Long layover',g:'B'},
- {s:'2027-01-03T19:40+08:00',tz:CN,i:'✈️',t:'CZ391 Guangzhou → Dhaka',p:'Baiyun Intl Airport, Terminal 2',d:'',g:'B'},
- {s:'2027-01-03T22:00+06:00',tz:BD,i:'🏡',t:'Arrive Dhaka · Group B home',p:'Hazrat Shahjalal Intl Airport, Terminal 1',d:'',g:'B'},
+ {s:'2026-12-15T23:25+06:00',tz:BD,i:'flight-departure',t:'Depart Dhaka · CZ392',p:'Hazrat Shahjalal Intl Airport (DAC), Terminal 1',d:'China Southern · 3h 40m to Guangzhou',g:'all'},
+ {s:'2026-12-16T05:05+08:00',tz:CN,i:'flight-arrival',t:'Arrive Guangzhou',p:'Baiyun Intl Airport (CAN), Terminal 2',d:'Transit to domestic flight',g:'all'},
+ {s:'2026-12-16T08:00+08:00',tz:CN,i:'flight-departure',t:'Depart Guangzhou · CZ3523',p:'Baiyun Intl Airport, Terminal 2',d:'2h 10m to Shanghai',g:'all'},
+ {s:'2026-12-16T10:10+08:00',tz:CN,i:'flight-arrival',t:'Arrive Shanghai',p:'Hongqiao Intl Airport (SHA), Terminal 2',d:'Transfer to hotel',g:'all'},
+ {s:'2026-12-16T12:00+08:00',e:'2026-12-17T07:00+08:00',tz:CN,i:'hotel',t:'Stay at Ibis Hotel Hongqiao',p:'Shanghai',d:'Breakfast included. Lunch and dinner on your own: carry money or food.',g:'all'},
+ {s:'2026-12-17T07:00+08:00',tz:CN,i:'luggage',t:'Hotel check-out',p:'Ibis Hongqiao',d:'Early start for the train',g:'all'},
+ {s:'2026-12-17T08:20+08:00',tz:CN,i:'train',t:'Train C3603 to Yixing',p:'Shanghai Hongqiao Railway Station, gate 22B (may change)',d:'Luggage and robots go by mini bus',g:'all'},
+ {s:'2026-12-17T09:34+08:00',tz:CN,i:'station',t:'Arrive Yixing',p:'Yixing Railway Station',d:'Organiser transport to Yichunzhuang Resort Hotel',g:'all'},
+ {s:'2026-12-17T13:00+08:00',tz:CN,i:'bus',t:'Shuttle to competition venue',p:'From Yichunzhuang Resort Hotel',d:'Organiser shuttle',g:'all'},
+ {s:'2026-12-18T07:30+08:00',tz:CN,i:'medal',t:'Competition Day 1 · shuttle out',p:'Yichunzhuang Resort Hotel → venue',d:'Meals by organisers',g:'all'},
+ {s:'2026-12-18T18:30+08:00',tz:CN,i:'moon',t:'Return to hotel',p:'Yichunzhuang Resort Hotel',d:'',g:'all'},
+ {s:'2026-12-19T07:30+08:00',tz:CN,i:'medal',t:'Competition Day 2 · shuttle out',p:'Yichunzhuang Resort Hotel → venue',d:'Meals by organisers',g:'all'},
+ {s:'2026-12-19T18:30+08:00',tz:CN,i:'moon',t:'Return to hotel',p:'Yichunzhuang Resort Hotel',d:'',g:'all'},
+ {s:'2026-12-20T07:30+08:00',tz:CN,i:'medal',t:'Final day · check-out & shuttle',p:'Yichunzhuang Resort Hotel → venue',d:'Luggage arrangement to be confirmed with organisers',g:'all'},
+ {s:'2026-12-20T16:00+08:00',tz:CN,i:'flag',t:'Competition ends',p:'Then organiser transfer to Yixing Railway Station',d:'',g:'all'},
+ {s:'2026-12-20T19:15+08:00',tz:CN,i:'train',t:'Train C3601 to Shanghai',p:'Yixing Railway Station',d:'1h 29m. Mini bus carries luggage and robots',g:'all'},
+ {s:'2026-12-20T20:44+08:00',tz:CN,i:'station',t:'Arrive Shanghai Hongqiao',p:'Hongqiao Railway Station',d:'Then to Airbnb (Tujia)',g:'all'},
+ {s:'2026-12-20T21:30+08:00',e:'2026-12-25T09:00+08:00',tz:CN,i:'home',t:'Shanghai Airbnb stay',p:'Near South Shaanxi Road',d:'About 13–15 km from Hongqiao Airport (25–35 min by car, ~30 min Metro Line 10). Own meals.',g:'all'},
+ {s:'2026-12-25T09:30+08:00',tz:CN,i:'car',t:'Leave Airbnb for airport',p:'South Shaanxi Road → Hongqiao Airport',d:'Check-out by 12:00 noon; Group A stores luggage until evening',g:'C'},
+ {s:'2026-12-25T12:25+08:00',tz:CN,i:'flight-departure',t:'CZ8880 Shanghai → Beijing',p:'Hongqiao Airport, Terminal 2',d:'2h 25m',g:'C'},
+ {s:'2026-12-25T14:50+08:00',tz:CN,i:'flight-arrival',t:'Arrive Beijing Daxing',p:'Beijing Daxing Intl Airport (PKX)',d:'Transfer for international flight',g:'C'},
+ {s:'2026-12-25T17:40+08:00',tz:CN,i:'flight-departure',t:'CZ8009 Beijing → Dhaka',p:'Beijing Daxing Intl Airport',d:'5h 30m',g:'C'},
+ {s:'2026-12-25T21:10+06:00',tz:BD,i:'home',t:'Arrive Dhaka · Group C home',p:'Hazrat Shahjalal Intl Airport, Terminal 1',d:'',g:'C'},
+ {s:'2026-12-25T21:50+08:00',tz:CN,i:'flight-departure',t:'CZ3582 Shanghai → Guangzhou',p:'Hongqiao Airport, Terminal 2',d:'2h 40m',g:'A'},
+ {s:'2026-12-26T00:30+08:00',tz:CN,i:'flight-arrival',t:'Arrive Guangzhou',p:'Baiyun Intl Airport, Terminal 2',d:'Layover 19h 10m: rest inside terminal overnight',g:'A'},
+ {s:'2026-12-26T09:00+08:00',tz:CN,i:'city',t:'Supervised daytime visit in Guangzhou',p:'City visit (time set by mentors)',d:'Only if visa/transit rules allow',g:'A'},
+ {s:'2026-12-26T17:30+08:00',tz:CN,i:'clock',t:'Back at the airport',p:'Baiyun Intl Airport, Terminal 2',d:'At least 2 hours before departure',g:'A'},
+ {s:'2026-12-26T19:40+08:00',tz:CN,i:'flight-departure',t:'CZ391 Guangzhou → Dhaka',p:'Baiyun Intl Airport, Terminal 2',d:'4h 20m',g:'A'},
+ {s:'2026-12-26T22:00+06:00',tz:BD,i:'home',t:'Arrive Dhaka · Group A home',p:'Hazrat Shahjalal Intl Airport, Terminal 1',d:'',g:'A'},
+ {s:'2027-01-02T21:50+08:00',tz:CN,i:'flight-departure',t:'CZ3582 Shanghai → Guangzhou',p:'Hongqiao Airport, Terminal 2',d:'',g:'B'},
+ {s:'2027-01-03T00:30+08:00',tz:CN,i:'flight-arrival',t:'Arrive Guangzhou',p:'Baiyun Intl Airport, Terminal 2',d:'Long layover',g:'B'},
+ {s:'2027-01-03T19:40+08:00',tz:CN,i:'flight-departure',t:'CZ391 Guangzhou → Dhaka',p:'Baiyun Intl Airport, Terminal 2',d:'',g:'B'},
+ {s:'2027-01-03T22:00+06:00',tz:BD,i:'home',t:'Arrive Dhaka · Group B home',p:'Hazrat Shahjalal Intl Airport, Terminal 1',d:'',g:'B'},
 ].map(x=>({...x,S:new Date(x.s),Ed:x.e?new Date(x.e):null})).sort((a,b)=>a.S-b.S);
 
 const PL={DAC:[23.8433,90.3978],CAN:[23.3924,113.2988],SHA:[31.1979,121.3363],PKX:[39.5098,116.4105],HQR:[31.1943,121.3203],YIX:[31.3560,119.8100],AIRBNB:[31.2155,121.4590]};
+function makeBaseMap(elementId,center,zoom){
+  if(!window.L)return null;
+  const map=L.map(elementId,{scrollWheelZoom:false}).setView(center,zoom);
+  const container=document.getElementById(elementId),fallbackImage=container.querySelector('.map-fallback-image'),fallbackText=container.querySelector('.map-fallback');
+  const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
+  let loadedTiles=0,failedTiles=0,settled=false;
+  const showFallback=()=>{if(container.classList.contains('map-static-fallback'))return;settled=true;map.remove();container.classList.add('map-static-fallback');if(fallbackImage)fallbackImage.classList.remove('map-fallback-hidden');if(fallbackText)fallbackText.remove();};
+  tiles.on('tileload',()=>{loadedTiles++;});
+  tiles.on('tileerror',()=>{failedTiles++;if(settled)showFallback();});
+  tiles.once('load',()=>{if(loadedTiles>0&&failedTiles===0){settled=true;if(fallbackImage)fallbackImage.classList.add('map-fallback-hidden');if(fallbackText)fallbackText.remove();}else showFallback();});
+  tiles.addTo(map);
+  window.setTimeout(()=>{if(!settled)showFallback();},9000);
+  return map;
+}
+function travelPin(map,point,label,color){
+  L.circleMarker(point,{radius:7,color:'#f7f1e2',weight:2,fillColor:color,fillOpacity:1}).addTo(map).bindTooltip(label,{permanent:true,direction:'top',offset:[0,-7],className:'travel-map-label'}).bindPopup(`<strong>${label}</strong>`);
+}
+function initTravelMaps(){
+  if(!window.L)return;
+  const orange='#ff5d05',rust='#a93600',blue='#315d91';
+  const intl=makeBaseMap('internationalMap',[30,106],4);
+  if(intl){
+    const outbound=[PL.DAC,PL.CAN,PL.SHA],abReturn=[PL.SHA,PL.CAN,PL.DAC],cReturn=[PL.SHA,PL.PKX,PL.DAC];
+    L.polyline(outbound,{color:orange,weight:5,opacity:.92}).addTo(intl);
+    L.polyline(abReturn,{color:rust,weight:3,opacity:.95,dashArray:'9 8'}).addTo(intl);
+    L.polyline(cReturn,{color:blue,weight:4,opacity:.95,dashArray:'3 8'}).addTo(intl);
+    [['DAC','Dhaka · DAC',PL.DAC],['CAN','Guangzhou · CAN',PL.CAN],['SHA','Shanghai Hongqiao · SHA',PL.SHA],['PKX','Beijing Daxing · PKX',PL.PKX]].forEach(([code,name,point])=>travelPin(intl,point,name,code==='PKX'?blue:orange));
+    intl.fitBounds([PL.DAC,PL.CAN,PL.SHA,PL.PKX],{padding:[38,38]});
+  }
+  const rail=makeBaseMap('railMap',[31.28,120.56],8);
+  if(rail){
+    L.polyline([PL.HQR,PL.YIX],{color:blue,weight:5,opacity:.9}).addTo(rail);
+    travelPin(rail,PL.HQR,'Shanghai Hongqiao Railway Station',blue);
+    travelPin(rail,PL.YIX,'Yixing Railway Station',rust);
+    rail.fitBounds([PL.HQR,PL.YIX],{padding:[52,52]});
+  }
+}
+initTravelMaps();
 const LINKS=[
  ['Hazrat Shahjalal International Airport · Dhaka (DAC)','Hazrat Shahjalal International Airport Dhaka'],
  ['Guangzhou Baiyun International Airport · T1/T2 (CAN)','Guangzhou Baiyun International Airport Terminal 2'],
  ['Shanghai Hongqiao International Airport · T2 (SHA)','Shanghai Hongqiao International Airport Terminal 2'],
- ['Ibis Hotel Shanghai Hongqiao','Ibis Hotel Shanghai Hongqiao'],
+ ['Ibis Hotel Shanghai Hongqiao','Ibis Hotel Shanghai Hongqiao','https://maps.app.goo.gl/fpVzWQSqxzJsYW9Q7'],
  ['Shanghai Hongqiao Railway Station · Gate 22B','Shanghai Hongqiao Railway Station Gate 22B'],
  ['Yixing Railway Station','Yixing Railway Station'],
  ['Yichunzhuang Resort Hotel · Yixing','Yichunzhuang Resort Hotel Yixing'],
@@ -335,19 +432,19 @@ const PLACE_MATCHES=[
  ['Hongqiao Railway Station','Shanghai Hongqiao Railway Station'],
  ['Yixing Railway Station','Yixing Railway Station'],
  ['Yichunzhuang Resort Hotel','Yichunzhuang Resort Hotel Yixing'],
- ['Ibis Hotel Hongqiao','Ibis Hotel Shanghai Hongqiao'],
+ ['Ibis Hotel Hongqiao','Ibis Hotel Shanghai Hongqiao','https://maps.app.goo.gl/fpVzWQSqxzJsYW9Q7'],
  ['South Shaanxi Road','South Shaanxi Road Shanghai'],
  ['Beijing Daxing Intl Airport','Beijing Daxing International Airport'],
  ['Beijing Daxing International Airport','Beijing Daxing International Airport'],
  ['Hongqiao Airport','Shanghai Hongqiao International Airport'],
- ['Ibis Hongqiao','Ibis Hotel Shanghai Hongqiao'],
+ ['Ibis Hongqiao','Ibis Hotel Shanghai Hongqiao','https://maps.app.goo.gl/fpVzWQSqxzJsYW9Q7'],
  ['Airbnb (Tujia)','South Shaanxi Road Shanghai']
 ].sort((a,b)=>b[0].length-a[0].length);
 const PLACE_PATTERN=new RegExp(`(?<![\\w\\-])(?:${PLACE_MATCHES.map(([label])=>label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')})(?![\\w\\-])`,'gi');
 function linkPlaces(value){
   return value.replace(PLACE_PATTERN,match=>{
-    const query=PLACE_MATCHES.find(([label])=>label.toLowerCase()===match.toLowerCase())[1];
-    return `<a class="place-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}" target="_blank" rel="noopener">${match} ↗</a>`;
+    const [,query,directUrl]=PLACE_MATCHES.find(([label])=>label.toLowerCase()===match.toLowerCase());
+    return `<a class="place-link" href="${directUrl||`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`}" target="_blank" rel="noopener">${match} ↗</a>`;
   });
 }
 const CHECK=['Valid passport, visa, printed tickets','Winter jacket, thermals, gloves, socks, cap','Comfortable walking shoes','Phone, charger, cables, universal adapter','WeChat installed, registered and tested','Alipay installed and identity verified','AMap or Apple Maps installed','Google Translate offline Chinese pack downloaded','Roaming/eSIM/SIM plan checked; account sign-ins tested','Offline copies of hotel and station addresses in Chinese','Power bank in cabin bag; airline and 3C rules checked','Some RMB cash / payment plan for Shanghai meals','Personal medicine + prescriptions','Screenshots of tickets, bookings and hotel addresses','Non-hotel host registration responsibility confirmed','Emergency contacts, meeting point and group check-ins agreed','Customs restrictions checked for food and medicines','Emergency contacts saved and printed'];
@@ -355,21 +452,22 @@ const CHECK=['Valid passport, visa, printed tickets','Winter jacket, thermals, g
 /* ---- apps ---- */
 const AS=id=>'https://apps.apple.com/app/id'+id, GP=id=>'https://play.google.com/store/apps/details?id='+id, GPS=q=>'https://play.google.com/store/search?c=apps&q='+encodeURIComponent(q);
 const APPS=[
- {n:'WeChat',c:'微信',p:'e',d:'Our team channel in China. Messaging, calls, mini programs, built-in translate. Works without VPN.',ios:AS('414478124'),and:GP('com.tencent.mm'),web:'https://www.wechat.com/'},
- {n:'Alipay',c:'支付宝',p:'e',d:'Main payment app: shops, metro, DiDi. Link a Visa/Mastercard and verify your identity before the trip.',ios:AS('333206289'),and:GP('com.eg.android.AlipayGphone'),web:'https://global.alipay.com/'},
- {n:'AMap (Gaode)',c:'高德地图',p:'e',d:'Most accurate maps and public-transport routing in China. Android users must install before leaving.',ios:AS('461703208'),and:GP('com.autonavi.minimap'),web:'https://www.amap.com/'},
- {n:'Apple Maps',c:'',p:'r',d:'Built into iPhone and uses Gaode data in China. A good second option for iOS.',ios:'https://maps.apple.com/'},
- {n:'Google Translate',c:'',p:'r',d:'Download the Chinese offline pack at home. Photo mode is great for menus and signs.',ios:AS('414706506'),and:GP('com.google.android.apps.translate'),web:'https://translate.google.com/'},
- {n:'DiDi',c:'滴滴出行',p:'r',d:'China\'s Uber. English interface; pays through Alipay/WeChat.',ios:AS('554499054'),and:GP('com.sdu.didi.psnger'),web:'https://www.didiglobal.com/'},
- {n:'Trip.com',c:'携程',p:'r',d:'Trains, flights, hotels and travel info in English.',ios:AS('681752345'),and:GP('ctrip.english'),web:'https://www.trip.com/'},
- {n:'Pleco',c:'',p:'u',d:'Best Chinese–English dictionary: handwriting input and camera reading for signs.',ios:AS('341408572'),and:GP('com.pleco.chinesesystem'),web:'https://www.pleco.com/'},
- {n:'Railway 12306',c:'铁路12306',p:'u',d:'Official China Railway app for timetables and tickets. Passport registration needed.',ios:AS('564818797'),and:GP('com.MobileTicket'),web:'https://www.12306.cn/en/index.html'},
- {n:'Meituan',c:'美团',p:'u',d:'Food delivery and restaurant deals. Also available as a mini program inside Alipay/WeChat.',ios:AS('423084029'),and:GP('com.sankuai.meituan'),web:'https://www.meituan.com/'},
- {n:'Dianping',c:'大众点评',p:'u',d:'Restaurant and attraction reviews, like Yelp for China.',ios:AS('351091731'),and:GP('com.dianping.v1'),web:'https://www.dianping.com/'},
- {n:'Metro offline maps',c:'',p:'u',d:'Search "Shanghai Metro" or "MetroMan China" for offline subway maps; Alipay also has a metro QR mini program.',and:GPS('Shanghai Metro map')}
+ {n:'WeChat',c:'微信',mark:'微',tone:'wechat',p:'e',d:'Our team channel in China. Messaging, calls, mini programs, built-in translate. Works without VPN.',ios:AS('414478124'),and:GP('com.tencent.mm'),web:'https://www.wechat.com/'},
+ {n:'Alipay',c:'支付宝',mark:'支',tone:'alipay',p:'e',d:'Main payment app: shops, metro, DiDi. Link a Visa/Mastercard and verify your identity before the trip.',ios:AS('333206289'),and:GP('com.eg.android.AlipayGphone'),web:'https://global.alipay.com/'},
+ {n:'AMap (Gaode)',c:'高德地图',mark:'高',tone:'amap',p:'e',d:'Most accurate maps and public-transport routing in China. Android users must install before leaving.',ios:AS('461703208'),and:GP('com.autonavi.minimap'),web:'https://www.amap.com/'},
+ {n:'Apple Maps',c:'',mark:'⌖',tone:'applemaps',p:'r',d:'Built into iPhone and uses Gaode data in China. A good second option for iOS.',ios:'https://maps.apple.com/'},
+ {n:'Google Translate',c:'',mark:'文A',tone:'translate',p:'r',d:'Download the Chinese offline pack at home. Photo mode is great for menus and signs.',ios:AS('414706506'),and:GP('com.google.android.apps.translate'),web:'https://translate.google.com/'},
+ {n:'DiDi',c:'滴滴出行',mark:'滴',tone:'didi',p:'r',d:'China\'s Uber. English interface; pays through Alipay/WeChat.',ios:AS('554499054'),and:GP('com.sdu.didi.psnger'),web:'https://www.didiglobal.com/'},
+ {n:'Trip.com',c:'携程',mark:'Trip',tone:'trip',p:'r',d:'Trains, flights, hotels and travel info in English.',ios:AS('681752345'),and:GP('ctrip.english'),web:'https://www.trip.com/'},
+ {n:'Pleco',c:'',mark:'P',tone:'pleco',p:'u',d:'Best Chinese–English dictionary: handwriting input and camera reading for signs.',ios:AS('341408572'),and:GP('com.pleco.chinesesystem'),web:'https://www.pleco.com/'},
+ {n:'Railway 12306',c:'铁路12306',mark:'12306',tone:'railway',p:'u',d:'Official China Railway app for timetables and tickets. Passport registration needed.',ios:AS('564818797'),and:GP('com.MobileTicket'),web:'https://www.12306.cn/en/index.html'},
+ {n:'Meituan',c:'美团',mark:'美',tone:'meituan',p:'u',d:'Food delivery and restaurant deals. Also available as a mini program inside Alipay/WeChat.',ios:AS('423084029'),and:GP('com.sankuai.meituan'),web:'https://www.meituan.com/'},
+ {n:'Dianping',c:'大众点评',mark:'点',tone:'dianping',p:'u',d:'Restaurant and attraction reviews, like Yelp for China.',ios:AS('351091731'),and:GP('com.dianping.v1'),web:'https://www.dianping.com/'},
+ {n:'Metro offline maps',c:'',mark:'M',tone:'metro',p:'u',d:'Search "Shanghai Metro" or "MetroMan China" for offline subway maps; Alipay also has a metro QR mini program.',and:GPS('Shanghai Metro map')}
 ];
 const PRI={e:['Essential','e'],r:['Recommended','r'],u:['Useful extra','u']};
-document.getElementById('appGrid').innerHTML=APPS.map(a=>`<div class="app"><div><span class="pri ${a.p}">${PRI[a.p][0]}</span><div class="nm">${a.n}</div>${a.c?`<div class="cn">${a.c}</div>`:''}</div><p>${a.d}</p><div class="dl">${a.ios?`<a href="${a.ios}" target="_blank" rel="noopener"> App Store</a>`:''}${a.and?`<a href="${a.and}" target="_blank" rel="noopener">▶ Google Play</a>`:''}${a.web?`<a href="${a.web}" target="_blank" rel="noopener">Website</a>`:''}</div></div>`).join('');
+const storeBadge=(url,kind)=>kind==='ios'?`<a class="store-badge" href="${url}" target="_blank" rel="noopener" aria-label="Download on the Apple App Store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.7 12.8c0-2.1 1.7-3.1 1.8-3.2-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.7.8-3.4.8-.7 0-1.8-.8-3-.8-1.5 0-2.9.9-3.7 2.3-1.6 2.8-.4 6.9 1.1 9.1.7 1.1 1.6 2.3 2.7 2.2 1.1 0 1.5-.7 2.9-.7 1.3 0 1.7.7 2.9.7 1.2 0 1.9-1.1 2.6-2.2.8-1.2 1.1-2.4 1.1-2.4s-2.1-.8-2.1-4.1ZM14.4 6.4c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.7 1.3-.6.7-1.1 1.6-1 2.6 1 .1 2.1-.5 2.8-1.2Z"/></svg><span><small>Download on the</small><strong>App Store</strong></span></a>`:`<a class="store-badge" href="${url}" target="_blank" rel="noopener" aria-label="Get it on Google Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34a853" d="M3 2.6v18.8L13.4 12z"/><path fill="#4285f4" d="m3 21.4 12.7-7.3 3.5 2-13.6 7.2z"/><path fill="#fbbc04" d="m15.7 9.9 3.5-2 2.5 1.4c1.1.6 1.1 1.8 0 2.4l-2.5 1.4-3.5-2z"/><path fill="#ea4335" d="M3 2.6 16 9.9l3.2-1.8L5.6.8C4.5.2 3.5 1 3 2.6z"/></svg><span><small>Get it on</small><strong>Google Play</strong></span></a>`;
+document.getElementById('appGrid').innerHTML=APPS.map(a=>`<div class="app"><div class="app-head"><div class="app-icon ${a.tone}" aria-hidden="true"><span>${a.mark}</span></div><div class="app-title"><span class="pri ${a.p}">${PRI[a.p][0]}</span><div class="nm">${a.n}</div>${a.c?`<div class="cn">${a.c}</div>`:''}</div></div><p>${a.d}</p><div class="dl">${a.ios?storeBadge(a.ios,'ios'):''}${a.and?storeBadge(a.and,'android'):''}${a.web?`<a class="app-web" href="${a.web}" target="_blank" rel="noopener">Website ↗</a>`:''}</div></div>`).join('');
 
 /* ---- time ---- */
 let simNow=null,grp='all';
@@ -378,6 +476,10 @@ const now=()=>simNow||new Date();
 const fmt=(d,tz,o)=>new Intl.DateTimeFormat('en-GB',{timeZone:tz,...o}).format(d);
 const dayKey=(d,tz)=>fmt(d,tz,{year:'numeric',month:'2-digit',day:'2-digit'});
 const HM={hour:'numeric',minute:'2-digit',hour12:true};
+function eventIcon(ev){
+  const colorClass=ev.i==='flight-departure'?'departure':ev.i==='flight-arrival'?'arrival':'';
+  return `<span class="event-icon ${colorClass}" aria-hidden="true">${svgIcon(ev.i)}</span>`;
+}
 function whenText(ev){
   const o={weekday:'short',day:'numeric',month:'short',...HM},home=ev.tz,other=home===CN?BD:CN;
   return fmt(ev.S,home,o)+' '+(home===CN?'China':'Dhaka')+' · '+fmt(ev.S,other,dayKey(ev.S,home)===dayKey(ev.S,other)?HM:o)+' '+(other===CN?'China':'Dhaka');
@@ -387,7 +489,7 @@ const vis=ev=>grp==='all'||ev.g==='all'||ev.g===grp;
 function render(){
   const n=now(),list=E.filter(vis),next=list.find(e=>e.S>n);
   let html='',last='',placed=false;
-  const hereTxt=`📍 Now · ${fmt(n,CN,{weekday:'short',day:'numeric',month:'short',...HM})} China time`;
+  const hereTxt=`${svgIcon('pin','now-icon')} Now · ${fmt(n,CN,{weekday:'short',day:'numeric',month:'short',...HM})} China time`;
   list.forEach(ev=>{
     const dk=dayKey(ev.S,ev.tz);
     if(dk!==last){if(last)html+='</ul>';html+=`<div class="day">${fmt(ev.S,ev.tz,{weekday:'long',day:'numeric',month:'long'})}</div><ul class="tl">`;last=dk;}
@@ -395,10 +497,10 @@ function render(){
     if(!placed&&!past&&!ranged){html+=`<li class="here">${hereTxt}</li>`;placed=true;}
     const cls=ranged?'now':past?'past':ev===next?'next-up':'';
     const tag=ev.g==='all'?'':`<span class="tag ${ev.g}">Group ${ev.g}</span>`;
-    html+=`<li class="ev ${cls}"><div class="t">${ev.i} ${linkPlaces(ev.t)}${tag}</div><div class="when">${whenText(ev)}${ev.Ed?' → '+fmt(ev.Ed,CN,{day:'numeric',month:'short',...HM})+' China':''}</div><div class="p">${linkPlaces(ev.p)}</div>${ev.d?`<div class="d">${linkPlaces(ev.d)}</div>`:''}</li>`;
+    html+=`<li class="ev ${cls}"><div class="t">${eventIcon(ev)} ${linkPlaces(ev.t)}${tag}</div><div class="when">${whenText(ev)}${ev.Ed?' → '+fmt(ev.Ed,CN,{day:'numeric',month:'short',...HM})+' China':''}</div><div class="p">${linkPlaces(ev.p)}</div>${ev.d?`<details class="event-more"><summary>More details</summary><p>${linkPlaces(ev.d)}</p></details>`:''}</li>`;
   });
   if(last)html+='</ul>';
-  if(!placed&&list.length)html+=`<p class="hint" style="margin-top:14px">✅ All steps for this group are complete.</p>`;
+  if(!placed&&list.length)html+=`<p class="hint" style="margin-top:14px">${svgIcon('check','now-icon')} All steps for this group are complete.</p>`;
   document.getElementById('tl').innerHTML=html;
   head(n,list,next);
 }
@@ -409,7 +511,7 @@ function head(n,list,next){
   ph.textContent=n<first?`Starts in ${dd} day${dd===1?'':'s'}`:n<=endMain?`Trip day ${Math.floor((n-first)/864e5)+1}`:'Main trip complete';
   const cur=list.find(e=>e.Ed&&n>=e.S&&n<=e.Ed);
   document.getElementById('nextLbl').textContent=cur?`Now: ${cur.t} · Next`:'Next up';
-  document.getElementById('nextTitle').textContent=next?`${next.i} ${next.t}`:'🎉 Journey complete';
+  document.getElementById('nextTitle').innerHTML=next?`${eventIcon(next)} ${next.t}`:`${svgIcon('check','now-icon')} Journey complete`;
   document.getElementById('nextWhen').textContent=next?`in ${dur(next.S-n)} · ${whenText(next)}`:'Thank you for your support!';
 }
 function setGroup(g){grp=g;document.querySelectorAll('#grpBtns button').forEach(x=>x.classList.toggle('on',x.dataset.g===g));render();}
@@ -418,14 +520,15 @@ const sim=document.getElementById('sim');
 sim.addEventListener('change',()=>{simNow=sim.value?new Date(sim.value):null;render();});
 document.getElementById('simReset').addEventListener('click',()=>{simNow=null;sim.value='';render();});
 render();setInterval(()=>{if(!document.hidden)render();},60000);
-document.getElementById('tickTxt').innerHTML=('RICE BYTE ✦ CHINA 2026 ✦ BUILD. OBSERVE. SIMULATE. ✦ GOOD LUCK TEAM ✦ ').repeat(14);
+document.getElementById('tickTxt').innerHTML=('RICE BYTE '+svgIcon('spark','tick-star')+' CHINA 2026 '+svgIcon('spark','tick-star')+' BUILD. OBSERVE. SIMULATE. '+svgIcon('spark','tick-star')+' GOOD LUCK TEAM '+svgIcon('spark','tick-star')+' ').repeat(7);
 
 /* ---- passengers ---- */
 if(window.PASSENGERS){
   document.getElementById('passengers').hidden=false;
   const rowsHtml=()=>{
     const f=document.getElementById('paxQ').value.toLowerCase();
-    document.getElementById('paxBody').innerHTML=PASSENGERS.filter(p=>p.n.toLowerCase().includes(f)).map(p=>`<tr><td><b>${p.n}</b>${p.role?`<span class="role">${p.role}</span>`:''}</td><td><span class="tag ${p.g}" style="margin:0">Group ${p.g}</span></td><td>${p.out}</td><td>${p.back}</td><td><button class="btn" data-pg="${p.g}">Schedule</button></td></tr>`).join('');
+    const assignment=value=>`<strong class="trip-assignment ${value.startsWith('Train')?'train':'minibus'}">${svgIcon(value.startsWith('Train')?'train':'bus','assignment-icon')} ${value}</strong>`;
+    document.getElementById('paxBody').innerHTML=PASSENGERS.filter(p=>p.n.toLowerCase().includes(f)).map(p=>`<tr><td><b>${p.n}</b>${p.role?`<span class="role">${p.role}</span>`:''}</td><td><span class="tag ${p.g} group-tag" style="margin:0">GROUP ${p.g}</span></td><td>${assignment(p.out)}</td><td>${assignment(p.back)}</td><td><button class="btn" data-pg="${p.g}">Schedule</button></td></tr>`).join('');
   };
   rowsHtml();
   document.getElementById('paxQ').addEventListener('input',rowsHtml);
@@ -440,14 +543,14 @@ const rows=[['Dhaka → Guangzhou','Flight CZ392','3h 40m',mi(1452)],['Guangzhou
 document.getElementById('dist').innerHTML=rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
 
 /* ---- maps ---- */
-document.getElementById('placeLinks').innerHTML=LINKS.map(([n,qs])=>`<div class="place-row"><b>${n}</b><div class="place-actions"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(qs)}" target="_blank" rel="noopener">Google Maps ↗</a><a href="https://uri.amap.com/search?keyword=${encodeURIComponent(qs)}" target="_blank" rel="noopener">AMap ↗</a></div></div>`).join('');
+document.getElementById('placeLinks').innerHTML=LINKS.map(([n,qs,googleUrl])=>`<div class="place-row"><b>${n}</b><div class="place-actions"><a href="${googleUrl||`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(qs)}`}" target="_blank" rel="noopener">Google Maps ↗</a><a href="https://uri.amap.com/search?keyword=${encodeURIComponent(qs)}" target="_blank" rel="noopener">AMap ↗</a></div></div>`).join('');
 /* ---- weather ---- */
-const WC=c=>c===0?'☀️':c<=2?'🌤️':c===3?'☁️':c<=48?'🌫️':c<=57?'🌦️':c<=67?'🌧️':c<=77?'🌨️':c<=82?'🌧️':c<=86?'🌨️':'⛈️';
+const WC=c=>c===0?'sun':c<=2?'partly':c===3?'cloud':c<=48?'fog':c<=57?'rain':c<=67?'rain':c<=77?'snow':c<=82?'rain':c<=86?'snow':'storm';
 (async()=>{
   const cs=[['Shanghai',31.23,121.47,'2026-12-16','2026-12-26'],['Yixing',31.36,119.82,'2026-12-16','2026-12-20'],['Guangzhou',23.39,113.30,'2026-12-26','2026-12-26']];let out='';
   for(const [n,la,lo,s,e] of cs){
     try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FShanghai&start_date=${s}&end_date=${e}`);if(!r.ok)throw 0;const j=(await r.json()).daily;
-      out+=`<h3 style="margin:18px 0 8px">${n}</h3><div class="wx">`+j.time.map((t,i)=>`<div><b>${new Date(t+'T12:00:00+08:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</b>${WC(j.weather_code[i])} ${Math.round(j.temperature_2m_min[i])}° / ${Math.round(j.temperature_2m_max[i])}°C<br><span class="hint">Rain ${j.precipitation_probability_max[i]??'–'}%</span></div>`).join('')+'</div>';
+      out+=`<h3 style="margin:18px 0 8px">${n}</h3><div class="wx">`+j.time.map((t,i)=>`<div><b>${new Date(t+'T12:00:00+08:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</b>${svgIcon(WC(j.weather_code[i]),`weather-icon ${WC(j.weather_code[i])}`)} ${Math.round(j.temperature_2m_min[i])}° / ${Math.round(j.temperature_2m_max[i])}°C<br><span class="hint">Rain ${j.precipitation_probability_max[i]??'–'}%</span></div>`).join('')+'</div>';
     }catch(_){out+=`<h3 style="margin:18px 0 8px">${n}</h3><p class="hint">Forecast not yet available. Typical late-December range is about 2–10°C, damp and cold.</p>`;}
   }
   document.getElementById('wxBody').innerHTML=out;
