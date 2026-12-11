@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 540" role="img" aria-labelledby="title desc">
+  <title id="title">RiceByte China delegation international flight routes</title>
+  <desc id="desc">Routes from Dhaka to Guangzhou and Shanghai, with Group C returning from Shanghai through Beijing Daxing to Dhaka.</desc>
+  <defs>
+    <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#bfb49d" opacity=".42"/></pattern>
+    <marker id="arrow-orange" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="none" stroke="#ff5100" stroke-width="1.4"/></marker>
+    <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="none" stroke="#496a96" stroke-width="1.4"/></marker>
+    <style>
+      text{font-family:Inter,Arial,sans-serif;fill:#171512}.small{font-size:12px;letter-spacing:1.3px}.city{font-size:15px;font-weight:700}.code{font-size:10px;letter-spacing:1px;fill:#777266}.country{font-size:20px;font-weight:600;letter-spacing:5px;fill:#a89d85;opacity:.7}.route{font-size:12px;font-weight:600;letter-spacing:.25px}.muted{fill:#777266}
+    </style>
+  </defs>
+  <rect width="1040" height="540" rx="6" fill="#f5efdf"/>
+  <rect width="1040" height="540" rx="6" fill="url(#dots)"/>
+  <g stroke="#c9bea6" stroke-width="1" opacity=".55">
+    <path d="M80 70H960M80 150H960M80 230H960M80 310H960M80 390H960"/>
+    <path d="M180 44V416M360 44V416M540 44V416M720 44V416M900 44V416"/>
+  </g>
+  <g fill="#e6deca" stroke="#d1c6ad" stroke-width="1.2">
+    <path d="M390 116l33-24 53 5 23-17 47 9 24-18 44 17 24-9 53 24 26-5 31 24 40-2 25 25-14 19-34-7-19 17-38-4-19 23-27-9-9 26-24 6-1 30-19 11-9 37-25 12-22-18-7-31-25-14 1-27-20-16 6-25-29-10-15-29-31-4-8-30-28-5-9-19z"/>
+    <path d="M313 262l26-9 22 12 15 20-8 28-19 21-27-12-17-25z"/>
+    <path d="M590 344l25-8 22 14 5 24-21 19-23-9-14-22z"/>
+    <path d="M799 381l27-5 19 11-7 17-28 3-18-12z"/>
+  </g>
+  <text class="country" x="560" y="174">CHINA</text>
+  <text class="country" x="270" y="392" font-size="13">BANGLADESH</text>
+  <g fill="none" stroke-linecap="round" stroke-width="3">
+    <path d="M265 332 Q465 245 675 334 Q753 323 818 236" stroke="#ff5100" stroke-dasharray="8 8" marker-end="url(#arrow-orange)"/>
+    <path d="M818 236 Q783 171 738 122 Q515 139 265 332" stroke="#496a96" stroke-dasharray="8 8" marker-end="url(#arrow-blue)"/>
+  </g>
+  <g fill="#f5efdf" stroke-width="3">
+    <circle cx="265" cy="332" r="8" stroke="#ff5100"/><circle cx="675" cy="334" r="8" stroke="#ff5100"/><circle cx="818" cy="236" r="8" stroke="#ff5100"/><circle cx="738" cy="122" r="8" stroke="#496a96"/>
+  </g>
+  <g>
+    <text class="city" x="185" y="308">Dhaka</text><text class="code" x="185" y="325">DAC · DEPART / ARRIVE</text>
+    <text class="city" x="596" y="367">Guangzhou</text><text class="code" x="596" y="383">CAN · OUTBOUND TRANSIT</text>
+    <text class="city" x="837" y="218">Shanghai</text><text class="code" x="837" y="235">SHA · HONGQIAO</text>
+    <text class="city" x="752" y="102">Beijing</text><text class="code" x="752" y="118">PKX · GROUP C TRANSIT</text>
+  </g>
+  <g>
+    <rect x="60" y="430" width="920" height="88" rx="4" fill="#eee7d5" stroke="#c9bea6"/>
+    <path d="M82 454h36" stroke="#ff5100" stroke-width="3" stroke-dasharray="7 6"/>
+    <text class="route" x="128" y="458">OUTBOUND · CZ392 / CZ3523</text>
+    <text class="small muted" x="82" y="483">Dhaka → Guangzhou → Shanghai</text>
+    <path d="M386 454h36" stroke="#ff5100" stroke-width="3" stroke-dasharray="7 6"/>
+    <text class="route" x="432" y="458">GROUPS A/B · CZ3582 / CZ391</text>
+    <text class="small muted" x="386" y="483">Shanghai → Guangzhou → Dhaka</text>
+    <path d="M690 454h36" stroke="#496a96" stroke-width="3" stroke-dasharray="7 6"/>
+    <text class="route" x="736" y="458">GROUP C · CZ8880 / CZ8009</text>
+    <text class="small muted" x="690" y="483">Shanghai → Beijing → Dhaka</text>
+  </g>
+</svg>
